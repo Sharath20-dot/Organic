@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organic Harvest - Natural Living</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+  <style>
+    body { background-color: #fcfaf4; color: #3e2723; font-family: 'Segoe UI', sans-serif; }
+    nav { background: #5d4037; color: #fff; }
+    nav a { color: #fff; }
+    header { background: #8d6e63; color: #fff; padding: 1rem; text-align: center; border-bottom: 4px solid #795548; }
+    header h2 { margin-bottom: 0.3rem; }
+    .banner-btn { background-color: #4caf50; color: #fff; border: none; padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-top: 2rem; }
+    .product-card { background: #fff; border-radius: 10px; padding: 1rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
+    .product-card img { border-radius: 8px; width: 100%; height: 200px; object-fit: cover; }
+    .price-tag { display: inline-block; background: #a1887f; color: #fff; padding: 0.3rem 0.8rem; border-radius: 6px; margin-top: 0.5rem; }
+    footer { text-align: center; margin-top: 3rem; padding: 1rem 0; background: #5d4037; color: #fff; }
+    #cartModal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.3); z-index: 1000; width: 90%; max-width: 500px; }
+    #cartModal h3 { margin-top: 0; }
+    #overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); z-index: 999; }
+    .checkout-btn { background-color: #4caf50; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 6px; margin: 0.5rem; cursor: pointer; }
+    .cod-btn { background-color: #8d6e63; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <nav class="container-fluid">
+    <ul><li><strong>Organic Harvest</strong></li></ul>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#products">Products</a></li>
+      <li><a href="#" id="viewCart">🛒 Cart (<span id="cartCount">0</span>)</a></li>
+    </ul>
+  </nav>
+
+  <header>
+    <h2>🌿 Hey buddy, we added something new to our organic life so that we can live happily and healthy.</h2>
+    <button class="banner-btn" onclick="document.querySelector('#products').scrollIntoView({ behavior:'smooth' })">Shop Now</button>
+  </header>
+
+  <main class="container">
+    <div id="products" class="product-grid">
+      <div class="product-card" data-name="Organic Honey" data-price="600">
+        <img src="https://images.unsplash.com/photo-1587049352851-8b33b5d6b3a3" alt="Organic Honey">
+        <h3>Organic Honey</h3>
+        <p class="price-tag">₹600 / kg</p>
+        <button onclick="addToCart(this)">Add to Cart</button>
+      </div>
+      <div class="product-card" data-name="Groundnuts" data-price="350">
+        <img src="https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2" alt="Organic Groundnuts">
+        <h3>Groundnuts</h3>
+        <p class="price-tag">₹350 / kg</p>
+        <button onclick="addToCart(this)">Add to Cart</button>
+      </div>
+      <div class="product-card" data-name="Organic Rice" data-price="120">
+        <img src="https://images.unsplash.com/photo-1604335399105-89d32e45d7d2" alt="Organic Rice">
+        <h3>Organic Rice</h3>
+        <p class="price-tag">₹120 / kg</p>
+        <button onclick="addToCart(this)">Add to Cart</button>
+      </div>
+      <div class="product-card" data-name="Organic Spices" data-price="250">
+        <img src="https://images.unsplash.com/photo-1603190287605-e09e76c89c29" alt="Organic Spices">
+        <h3>Organic Spices</h3>
+        <p class="price-tag">₹250 / 100g</p>
+        <button onclick="addToCart(this)">Add to Cart</button>
+      </div>
+      <div class="product-card" data-name="Organic Dal" data-price="180">
+        <img src="https://images.unsplash.com/photo-1622445278723-1e4f2cbd6b2e" alt="Organic Dal">
+        <h3>Organic Dal</h3>
+        <p class="price-tag">₹180 / kg</p>
+        <button onclick="addToCart(this)">Add to Cart</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="overlay"></div>
+  <div id="cartModal">
+    <h3>Your Cart</h3>
+    <ul id="cartItems"></ul>
+    <h4>Total: ₹<span id="totalAmount">0</span></h4>
+    <button class="checkout-btn" onclick="checkoutOnline()">Pay Online</button>
+    <button class="checkout-btn cod-btn" onclick="checkoutCOD()">Cash on Delivery</button>
+    <button onclick="closeCart()">Close</button>
+  </div>
+
+  <footer>
+    <small>© 2025 Organic Harvest • <a href="/admin">Admin Dashboard</a></small>
+  </footer>
+
+<script>
+let cart = [];
+
+function addToCart(btn){
+  const card = btn.parentElement;
+  const name = card.dataset.name;
+  const price = parseFloat(card.dataset.price);
+  const existing = cart.find(p => p.name === name);
+  if(existing){ existing.qty += 1; }
+  else { cart.push({name, price, qty: 1}); }
+  updateCart();
+}
+
+function updateCart(){
+  document.getElementById('cartCount').textContent = cart.reduce((a,b)=>a+b.qty,0);
+}
+
+document.getElementById('viewCart').addEventListener('click', ()=> {
+  const list = document.getElementById('cartItems');
+  list.innerHTML = '';
+  let total = 0;
+  cart.forEach(item=>{
+    total += item.price * item.qty;
+    const li = document.createElement('li');
+    li.textContent = `${item.name} x${item.qty} - ₹${item.price * item.qty}`;
+    list.appendChild(li);
+  });
+  document.getElementById('totalAmount').textContent = total.toFixed(2);
+  document.getElementById('overlay').style.display='block';
+  document.getElementById('cartModal').style.display='block';
+});
+
+function closeCart(){
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('cartModal').style.display='none';
+}
+
+function checkoutOnline(){
+  alert('Redirecting to secure payment gateway (demo).');
+  // Here you would integrate your PayPal/Stripe link
+  cart = [];
+  updateCart();
+  closeCart();
+}
+
+function checkoutCOD(){
+  alert('Thank you! Your order has been placed for Cash on Delivery.');
+  // Here you can send order details to your backend for email notification
+  cart = [];
+  updateCart();
+  closeCart();
+}
+</script>
+
+</body>
+</html>
